@@ -4,543 +4,1980 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+
 <meta name="theme-color" content="#eaf2ff">
+<meta name="description" content="APei Authenticator - 本地 TOTP 动态验证码管理器">
+
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="APei Authenticator">
+
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icons/icon-192.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./icons/icon-192.svg">
+
 <title>APei Authenticator</title>
 
 <style>
-*{box-sizing:border-box}
-body{
- margin:0;padding:30px 16px;min-height:100vh;
- font-family:"Segoe UI",system-ui,sans-serif;color:#27334c;
- background:
- radial-gradient(circle at 10% 10%,#b5d3ff,transparent 38%),
- radial-gradient(circle at 90% 90%,#dfc5ff,transparent 38%),
- linear-gradient(135deg,#eaf2ff,#f8f1ff);
- background-attachment:fixed;
+* {
+    box-sizing: border-box;
 }
-button,input{font:inherit}
-button{cursor:pointer}
-.app{max-width:900px;margin:auto}
-header{display:flex;justify-content:space-between;align-items:center;gap:15px;margin-bottom:25px}
-.brand{display:flex;align-items:center;gap:12px}
-.logo{
- width:48px;height:48px;display:grid;place-items:center;
- border-radius:16px;background:#ffffffa0;
- border:1px solid white;font-size:24px;
+
+:root {
+    color-scheme: light;
+    --text: #27334c;
+    --muted: #8290a8;
+    --blue: #557ee8;
 }
-h1{font-size:25px;margin:0}
-.subtitle{font-size:12px;color:#8290a8;margin-top:4px}
-.actions{display:flex;gap:7px;flex-wrap:wrap}
-.btn{
- border:1px solid #ffffffc9;background:#ffffffa0;
- color:#405170;padding:10px 14px;border-radius:13px;
- backdrop-filter:blur(20px);transition:.2s;
+
+body {
+    margin: 0;
+    padding: 30px 16px;
+    min-height: 100vh;
+
+    font-family: "Segoe UI", system-ui, sans-serif;
+    color: var(--text);
+
+    background:
+        radial-gradient(circle at 10% 10%, #b5d3ff, transparent 38%),
+        radial-gradient(circle at 90% 90%, #dfc5ff, transparent 38%),
+        linear-gradient(135deg, #eaf2ff, #f8f1ff);
+
+    background-attachment: fixed;
 }
-.btn:hover{transform:translateY(-2px);background:white}
-.primary{background:#557ee8;color:white;border-color:#557ee8}
-.toolbar{display:flex;gap:10px;margin-bottom:18px}
-.search{
- width:100%;padding:14px 16px;border-radius:14px;
- border:1px solid white;background:#ffffff90;outline:none;
+
+button, input {
+    font: inherit;
 }
-.grid{
- display:grid;
- grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));
- gap:16px;
+
+button {
+    cursor: pointer;
 }
-.card,.empty{
- border:1px solid #ffffffd9;
- background:#ffffff91;
- backdrop-filter:blur(30px);
- -webkit-backdrop-filter:blur(30px);
- border-radius:23px;
- box-shadow:0 15px 45px #526a9b18;
+
+button:focus-visible,
+input:focus-visible,
+a:focus-visible {
+    outline: 3px solid #789cf0;
+    outline-offset: 3px;
 }
-.card{padding:20px}
-.top{display:flex;justify-content:space-between;gap:10px}
-.issuer{font-size:12px;color:#8591a6}
-.name{font-size:17px;font-weight:650;margin-top:5px;overflow-wrap:anywhere}
-.icon{
- border:0;background:#ffffff90;padding:8px 10px;
- border-radius:10px;color:#64718a;
+
+.app {
+    max-width: 900px;
+    margin: auto;
 }
-.icon:hover{background:white}
-.code{
- display:block;width:100%;padding:23px 0 12px;
- border:0;background:none;color:#38549b;
- font-size:39px;font-weight:750;letter-spacing:8px;
- font-variant-numeric:tabular-nums;
+
+/* Header */
+
+header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+    margin-bottom: 25px;
 }
-.code:hover{color:#6389e8}
-.timer{display:flex;justify-content:space-between;font-size:12px;color:#8290a8}
-.track{height:6px;background:#7788a526;border-radius:20px;margin-top:10px;overflow:hidden}
-.bar{height:100%;background:linear-gradient(90deg,#7299f4,#b18df0);transition:width .3s}
-.empty{grid-column:1/-1;text-align:center;padding:50px 20px;color:#8290a8}
-.empty strong{display:block;color:#405170;font-size:18px;margin-bottom:8px}
-footer{text-align:center;color:#929db0;font-size:11px;margin:28px}
-dialog{
- width:min(440px,calc(100% - 25px));border:1px solid white;
- border-radius:23px;background:#f4f7ffef;color:#27334c;
- box-shadow:0 25px 90px #26345250;padding:0;
+
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
 }
-dialog::backdrop{background:#26345255;backdrop-filter:blur(5px)}
-.form{padding:24px}
-.form h2{margin:0 0 20px}
-.field{margin:14px 0}
-.field label{display:block;font-size:12px;color:#71809b;margin-bottom:7px}
-.field input{
- width:100%;padding:13px;border-radius:12px;
- border:1px solid #dce3f1;background:white;outline:none;
+
+.logo {
+    width: 48px;
+    height: 48px;
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+
+    border-radius: 16px;
+    background: #ffffffa0;
+    border: 1px solid white;
+
+    font-size: 24px;
 }
-.hint{font-size:11px;color:#8b95a8;line-height:1.6;margin-top:7px}
-.formbuttons{display:flex;justify-content:flex-end;gap:8px;margin-top:22px}
-#toast{
- position:fixed;bottom:25px;left:50%;
- transform:translate(-50%,20px);opacity:0;
- background:#293b5b;color:white;padding:12px 18px;
- border-radius:13px;font-size:13px;transition:.2s;
- pointer-events:none;
+
+h1 {
+    font-size: 25px;
+    margin: 0;
 }
-#toast.show{opacity:1;transform:translate(-50%,0)}
-@media(max-width:520px){
- body{padding:20px 12px}
- h1{font-size:20px}
- .logo{width:42px;height:42px}
- .actions .btn{font-size:12px;padding:9px}
- .card{padding:17px}
+
+.subtitle {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 4px;
 }
+
+.actions {
+    display: flex;
+    gap: 7px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+}
+
+.btn {
+    border: 1px solid #ffffffc9;
+    background: #ffffffa0;
+    color: #405170;
+
+    padding: 10px 14px;
+    border-radius: 13px;
+
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+
+    transition: .2s;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    white-space: nowrap;
+}
+
+.btn:hover {
+    transform: translateY(-2px);
+    background: white;
+}
+
+.btn:active {
+    transform: scale(.97);
+}
+
+.primary {
+    background: #557ee8;
+    color: white;
+    border-color: #557ee8;
+}
+
+.primary:hover {
+    background: #456ed8;
+}
+
+/* Search */
+
+.toolbar {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 18px;
+}
+
+.search {
+    width: 100%;
+    padding: 14px 16px;
+
+    border-radius: 14px;
+    border: 1px solid white;
+
+    background: #ffffff90;
+    outline: none;
+
+    color: var(--text);
+}
+
+.search:focus {
+    border-color: #91aff5;
+}
+
+/* Cards */
+
+.grid {
+    display: grid;
+
+    grid-template-columns:
+        repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+
+    gap: 16px;
+}
+
+.card, .empty {
+    border: 1px solid #ffffffd9;
+
+    background: #ffffff91;
+
+    backdrop-filter: blur(30px);
+    -webkit-backdrop-filter: blur(30px);
+
+    border-radius: 23px;
+
+    box-shadow: 0 15px 45px #526a9b18;
+}
+
+.card {
+    padding: 20px;
+    min-width: 0;
+}
+
+.top {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.issuer {
+    font-size: 12px;
+    color: #8591a6;
+}
+
+.name {
+    font-size: 17px;
+    font-weight: 650;
+    margin-top: 5px;
+    overflow-wrap: anywhere;
+}
+
+.card-actions {
+    display: flex;
+    gap: 5px;
+}
+
+.icon {
+    border: 0;
+    background: #ffffff90;
+
+    padding: 8px 10px;
+    border-radius: 10px;
+
+    color: #64718a;
+}
+
+.icon:hover {
+    background: white;
+}
+
+.code {
+    display: block;
+    width: 100%;
+
+    padding: 23px 0 12px;
+
+    border: 0;
+    background: none;
+
+    color: #38549b;
+
+    font-size: 39px;
+    font-weight: 750;
+    letter-spacing: 8px;
+
+    font-variant-numeric: tabular-nums;
+}
+
+.code:hover {
+    color: #6389e8;
+}
+
+.timer {
+    display: flex;
+    justify-content: space-between;
+
+    font-size: 12px;
+    color: var(--muted);
+}
+
+.track {
+    height: 6px;
+
+    background: #7788a526;
+
+    border-radius: 20px;
+    margin-top: 10px;
+
+    overflow: hidden;
+}
+
+.bar {
+    height: 100%;
+
+    background: linear-gradient(90deg, #7299f4, #b18df0);
+
+    transition: width .3s;
+}
+
+.empty {
+    grid-column: 1 / -1;
+
+    text-align: center;
+    padding: 50px 20px;
+
+    color: var(--muted);
+}
+
+.empty strong {
+    display: block;
+
+    color: #405170;
+
+    font-size: 18px;
+    margin-bottom: 8px;
+}
+
+/* Footer */
+
+footer {
+    text-align: center;
+    color: #929db0;
+
+    font-size: 11px;
+    margin: 28px;
+}
+
+footer a {
+    color: inherit;
+}
+
+/* Dialog */
+
+dialog {
+    width: min(440px, calc(100% - 25px));
+
+    border: 1px solid white;
+    border-radius: 23px;
+
+    background: #f4f7ffef;
+    color: var(--text);
+
+    box-shadow: 0 25px 90px #26345250;
+
+    padding: 0;
+}
+
+dialog::backdrop {
+    background: #26345255;
+    backdrop-filter: blur(5px);
+}
+
+.form {
+    padding: 24px;
+}
+
+.form h2 {
+    margin: 0 0 20px;
+}
+
+.field {
+    margin: 14px 0;
+}
+
+.field label {
+    display: block;
+
+    font-size: 12px;
+    color: #71809b;
+
+    margin-bottom: 7px;
+}
+
+.field input {
+    width: 100%;
+    padding: 13px;
+
+    border-radius: 12px;
+    border: 1px solid #dce3f1;
+
+    background: white;
+    color: var(--text);
+
+    outline: none;
+}
+
+.field input:focus {
+    border-color: #789cf0;
+}
+
+.hint {
+    font-size: 11px;
+    color: #8b95a8;
+
+    line-height: 1.6;
+    margin-top: 7px;
+}
+
+.formbuttons {
+    display: flex;
+    justify-content: flex-end;
+
+    gap: 8px;
+    margin-top: 22px;
+}
+
+/* Toast */
+
+#toast {
+    position: fixed;
+
+    bottom: 25px;
+    left: 50%;
+
+    transform: translate(-50%, 20px);
+    opacity: 0;
+
+    background: #293b5b;
+    color: white;
+
+    padding: 12px 18px;
+    border-radius: 13px;
+
+    font-size: 13px;
+
+    transition: .2s;
+
+    pointer-events: none;
+    z-index: 9999;
+
+    max-width: calc(100% - 30px);
+    text-align: center;
+}
+
+#toast.show {
+    opacity: 1;
+    transform: translate(-50%, 0);
+}
+
+[hidden] {
+    display: none !important;
+}
+
+/* Mobile */
+
+@media(max-width: 650px) {
+
+    body {
+        padding: 20px 12px;
+    }
+
+    header {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .actions {
+        width: 100%;
+        justify-content: flex-start;
+    }
+
+    h1 {
+        font-size: 21px;
+    }
+
+    .logo {
+        width: 42px;
+        height: 42px;
+    }
+
+    .actions .btn {
+        font-size: 12px;
+        padding: 9px 11px;
+    }
+
+    .card {
+        padding: 17px;
+    }
+
+    .code {
+        font-size: 34px;
+    }
+
+    footer {
+        margin: 25px 5px;
+    }
+}
+
+@media(prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        scroll-behavior: auto !important;
+        transition-duration: .01ms !important;
+        animation-duration: .01ms !important;
+    }
+}
+
 </style>
 </head>
 
 <body>
+
 <main class="app">
 
 <header>
- <div class="brand">
-  <div class="logo">🔐</div>
-  <div>
-   <h1>APei Authenticator</h1>
-   <div class="subtitle">Local TOTP Authentication</div>
-  </div>
- </div>
-<div class="actions">
- <button class="btn" id="importBtn">导入</button>
- <button class="btn" id="exportBtn">备份</button>
- <button class="btn primary" id="addBtn">＋ 添加</button>
- <a class="btn"
-    href="https://apgsm.qzz.io"
-    target="_blank"
-    rel="noopener noreferrer"
-    style="text-decoration:none">
-    🌐 访问阿裴官网 ↗
- </a>
-</div>
+
+    <div class="brand">
+
+        <div class="logo">🔐</div>
+
+        <div>
+            <h1>APei Authenticator</h1>
+            <div class="subtitle">
+                Local TOTP Authentication
+            </div>
+        </div>
+
+    </div>
+
+    <div class="actions">
+
+        <button class="btn" id="installBtn">
+            ⬇ 安装应用
+        </button>
+
+        <button class="btn" id="importBtn">
+            导入
+        </button>
+
+        <button class="btn" id="exportBtn">
+            备份
+        </button>
+
+        <button class="btn primary" id="addBtn">
+            ＋ 添加
+        </button>
+
+        <a class="btn"
+           href="https://apgsm.qzz.io"
+           target="_blank"
+           rel="noopener noreferrer">
+            🌐 访问阿裴官网 ↗
+        </a>
+
+    </div>
+
 </header>
 
 <div class="toolbar">
- <input class="search" id="search" placeholder="搜索账户或发行方..." autocomplete="off">
+
+    <input
+        class="search"
+        id="search"
+        placeholder="搜索账户或发行方..."
+        autocomplete="off"
+        aria-label="搜索账户"
+    >
+
 </div>
 
 <section class="grid" id="cards">
- <div class="empty">正在加载...</div>
+
+    <div class="empty">
+        正在加载...
+    </div>
+
 </section>
 
-<footer>APei Authenticator · TOTP / HMAC-SHA1 · IndexedDB</footer>
+<footer>
+    APei Authenticator · TOTP / HMAC-SHA1 · IndexedDB · PWA
+    <br>
+    <a href="https://apgsm.qzz.io"
+       target="_blank"
+       rel="noopener noreferrer">
+        APei 官网
+    </a>
+</footer>
+
 </main>
 
+
+<!-- Account Editor -->
+
 <dialog id="editor">
+
 <form class="form" id="accountForm">
- <h2 id="dialogTitle">添加账户</h2>
- <input type="hidden" id="accountId">
 
- <div class="field">
-  <label>发行方</label>
-  <input id="issuer" maxlength="80" placeholder="例如 GitHub">
- </div>
+    <h2 id="dialogTitle">添加账户</h2>
 
- <div class="field">
-  <label>账户名称</label>
-  <input id="name" maxlength="100" required placeholder="例如 Personal Account">
- </div>
+    <input type="hidden" id="accountId">
 
- <div class="field">
-  <label>Base32 密钥</label>
-  <input id="secret" required autocomplete="off"
-   autocapitalize="characters" spellcheck="false"
-   placeholder="输入 Base32 密钥">
-  <div class="hint">
-   密钥保存在浏览器 IndexedDB 中，未加密。请勿在公共设备保存。
-  </div>
- </div>
+    <div class="field">
 
- <div class="formbuttons">
-  <button type="button" class="btn" id="cancelBtn">取消</button>
-  <button class="btn primary" type="submit">保存</button>
- </div>
+        <label for="issuer">发行方</label>
+
+        <input
+            id="issuer"
+            maxlength="80"
+            placeholder="例如 GitHub"
+        >
+
+    </div>
+
+    <div class="field">
+
+        <label for="name">账户名称</label>
+
+        <input
+            id="name"
+            maxlength="100"
+            required
+            placeholder="例如 Personal Account"
+        >
+
+    </div>
+
+    <div class="field">
+
+        <label for="secret">Base32 密钥</label>
+
+        <input
+            id="secret"
+            required
+            autocomplete="off"
+            autocapitalize="characters"
+            spellcheck="false"
+            placeholder="输入 Base32 密钥"
+        >
+
+        <div class="hint">
+            密钥保存在浏览器 IndexedDB 中，未加密。
+            请勿在公共设备保存。
+        </div>
+
+    </div>
+
+    <div class="formbuttons">
+
+        <button
+            type="button"
+            class="btn"
+            id="cancelBtn">
+            取消
+        </button>
+
+        <button
+            class="btn primary"
+            type="submit">
+            保存
+        </button>
+
+    </div>
+
 </form>
+
 </dialog>
 
-<input type="file" id="fileInput" accept=".json,application/json" hidden>
-<div id="toast"></div>
+
+<input
+    type="file"
+    id="fileInput"
+    accept=".json,application/json"
+    hidden
+>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
 
 <script>
 "use strict";
 
-const DB_NAME="apei-authenticator";
-const STORE="accounts";
-let db;
-let accounts=[];
-let lastCounter=-1;
-let toastTimer;
 
-const $=id=>document.getElementById(id);
+/* =====================================
+   GLOBAL STATE
+===================================== */
 
-function notify(message){
- $("toast").textContent=message;
- $("toast").classList.add("show");
- clearTimeout(toastTimer);
- toastTimer=setTimeout(()=>$("toast").classList.remove("show"),2200);
+const DB_NAME = "apei-authenticator";
+const STORE = "accounts";
+
+let db = null;
+
+let accounts = [];
+
+let lastCounter = -1;
+
+let toastTimer = null;
+
+let tickRunning = false;
+
+let cachedCodes = new Map();
+
+const $ = id => document.getElementById(id);
+
+
+/* =====================================
+   NOTIFICATION
+===================================== */
+
+function notify(message) {
+
+    const toast = $("toast");
+
+    toast.textContent = message;
+
+    toast.classList.add("show");
+
+    clearTimeout(toastTimer);
+
+    toastTimer = setTimeout(() => {
+        toast.classList.remove("show");
+    }, 2400);
+
 }
 
-// IndexedDB
-function openDB(){
- return new Promise((resolve,reject)=>{
-  const request=indexedDB.open(DB_NAME,1);
 
-  request.onupgradeneeded=()=>{
-   if(!request.result.objectStoreNames.contains(STORE)){
-    request.result.createObjectStore(STORE,{keyPath:"id"});
-   }
-  };
+/* =====================================
+   HTML ESCAPING
+===================================== */
 
-  request.onsuccess=()=>resolve(request.result);
-  request.onerror=()=>reject(request.error);
- });
+function escapeHTML(value) {
+
+    return String(value).replace(/[&<>"']/g, c => ({
+
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+
+    })[c]);
+
 }
 
-function dbRequest(mode,operation){
- return new Promise((resolve,reject)=>{
-  const tx=db.transaction(STORE,mode);
-  const request=operation(tx.objectStore(STORE));
 
-  request.onsuccess=()=>resolve(request.result);
-  request.onerror=()=>reject(request.error);
-  tx.onabort=()=>reject(tx.error);
- });
+/* =====================================
+   DATABASE
+===================================== */
+
+function openDB() {
+
+    return new Promise((resolve, reject) => {
+
+        const request = indexedDB.open(DB_NAME, 1);
+
+        request.onupgradeneeded = () => {
+
+            const database = request.result;
+
+            if (!database.objectStoreNames.contains(STORE)) {
+
+                database.createObjectStore(STORE, {
+                    keyPath: "id"
+                });
+
+            }
+
+        };
+
+        request.onsuccess = () => {
+
+            const database = request.result;
+
+            database.onversionchange = () => {
+                database.close();
+                notify("数据库版本已更新，请刷新页面");
+            };
+
+            resolve(database);
+
+        };
+
+        request.onerror = () => {
+            reject(request.error);
+        };
+
+        request.onblocked = () => {
+            reject(new Error("数据库升级被其他页面阻止，请关闭其他应用窗口"));
+        };
+
+    });
+
 }
 
-const getAll=()=>dbRequest("readonly",s=>s.getAll());
-const save=item=>dbRequest("readwrite",s=>s.put(item));
-const remove=id=>dbRequest("readwrite",s=>s.delete(id));
 
-// Base32
-function base32Decode(input){
- const alphabet="ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
- const clean=input.toUpperCase().replace(/[\s=]/g,"");
+function dbRequest(mode, operation) {
 
- if(!clean||/[^A-Z2-7]/.test(clean))
-  throw new Error("Base32 密钥格式错误");
+    return new Promise((resolve, reject) => {
 
- let bits="";
- for(const c of clean){
-  bits+=alphabet.indexOf(c).toString(2).padStart(5,"0");
- }
+        let tx;
+        let request;
 
- const bytes=[];
- for(let i=0;i+8<=bits.length;i+=8){
-  bytes.push(parseInt(bits.slice(i,i+8),2));
- }
+        try {
 
- if(!bytes.length)throw new Error("密钥长度无效");
- return new Uint8Array(bytes);
+            tx = db.transaction(STORE, mode);
+
+            request = operation(tx.objectStore(STORE));
+
+        } catch (error) {
+
+            reject(error);
+            return;
+
+        }
+
+        let result;
+
+        request.onsuccess = () => {
+            result = request.result;
+        };
+
+        request.onerror = () => {
+            reject(request.error);
+        };
+
+        tx.oncomplete = () => {
+            resolve(result);
+        };
+
+        tx.onerror = () => {
+            reject(tx.error || new Error("数据库操作失败"));
+        };
+
+        tx.onabort = () => {
+            reject(tx.error || new Error("数据库事务已中止"));
+        };
+
+    });
+
 }
 
-// TOTP RFC 6238
-async function getTOTP(secret,counter){
- const key=await crypto.subtle.importKey(
-  "raw",base32Decode(secret),
-  {name:"HMAC",hash:"SHA-1"},
-  false,["sign"]
- );
 
- const buffer=new ArrayBuffer(8);
- const view=new DataView(buffer);
+const getAll = () =>
+    dbRequest("readonly", store => store.getAll());
 
- view.setUint32(0,Math.floor(counter/0x100000000));
- view.setUint32(4,counter>>>0);
+const save = item =>
+    dbRequest("readwrite", store => store.put(item));
 
- const digest=new Uint8Array(
-  await crypto.subtle.sign("HMAC",key,buffer)
- );
+const remove = id =>
+    dbRequest("readwrite", store => store.delete(id));
 
- const offset=digest[digest.length-1]&15;
 
- const binary=
-  ((digest[offset]&127)<<24)|
-  ((digest[offset+1]&255)<<16)|
-  ((digest[offset+2]&255)<<8)|
-  (digest[offset+3]&255);
+/* =====================================
+   BASE32
+===================================== */
 
- return String(binary%1000000).padStart(6,"0");
+function base32Decode(input) {
+
+    const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+
+    const clean = String(input)
+        .toUpperCase()
+        .replace(/[\s=-]/g, "");
+
+    if (!clean || !/^[A-Z2-7]+$/.test(clean)) {
+
+        throw new Error("Base32 密钥格式错误");
+
+    }
+
+    let bits = "";
+
+    for (const char of clean) {
+
+        bits += alphabet
+            .indexOf(char)
+            .toString(2)
+            .padStart(5, "0");
+
+    }
+
+    const bytes = [];
+
+    for (let i = 0; i + 8 <= bits.length; i += 8) {
+
+        bytes.push(
+            parseInt(bits.slice(i, i + 8), 2)
+        );
+
+    }
+
+    if (!bytes.length) {
+
+        throw new Error("密钥长度无效");
+
+    }
+
+    // 检查末尾未使用的比特是否为零
+    const remaining = bits.slice(bytes.length * 8);
+
+    if (remaining && /1/.test(remaining)) {
+
+        throw new Error("Base32 密钥编码无效");
+
+    }
+
+    return new Uint8Array(bytes);
+
 }
 
-function escapeHTML(value){
- return String(value).replace(/[&<>"']/g,c=>({
-  "&":"&amp;","<":"&lt;",">":"&gt;",
-  '"':"&quot;","'":"&#39;"
- })[c]);
+
+/* =====================================
+   TOTP RFC 6238
+===================================== */
+
+async function getTOTP(secret, counter) {
+
+    const secretBytes = base32Decode(secret);
+
+    const key = await crypto.subtle.importKey(
+
+        "raw",
+
+        secretBytes,
+
+        {
+            name: "HMAC",
+            hash: "SHA-1"
+        },
+
+        false,
+
+        ["sign"]
+
+    );
+
+    const buffer = new ArrayBuffer(8);
+
+    const view = new DataView(buffer);
+
+    view.setUint32(
+        0,
+        Math.floor(counter / 0x100000000)
+    );
+
+    view.setUint32(
+        4,
+        counter >>> 0
+    );
+
+    const digest = new Uint8Array(
+
+        await crypto.subtle.sign(
+            "HMAC",
+            key,
+            buffer
+        )
+
+    );
+
+    const offset = digest[digest.length - 1] & 15;
+
+    // 使用普通算术运算，避免有符号位运算问题
+    const binary =
+
+        (digest[offset] & 127) * 16777216 +
+
+        digest[offset + 1] * 65536 +
+
+        digest[offset + 2] * 256 +
+
+        digest[offset + 3];
+
+    return String(binary % 1000000)
+        .padStart(6, "0");
+
 }
 
-// Render
-function render(){
- const query=$("search").value.trim().toLowerCase();
 
- const filtered=accounts.filter(a=>
-  (a.issuer+" "+a.name).toLowerCase().includes(query)
- );
+/* =====================================
+   RENDER
+===================================== */
 
- if(!filtered.length){
-  $("cards").innerHTML=`
-   <div class="empty">
-    <strong>${accounts.length?"没有找到匹配账户":"还没有账户"}</strong>
-    ${accounts.length?"试试其他搜索词。":"点击「＋ 添加」创建你的第一个账户。"}
-   </div>`;
-  return;
- }
+function render() {
 
- $("cards").innerHTML=filtered.map(a=>`
-  <article class="card" data-id="${escapeHTML(a.id)}">
-   <div class="top">
-    <div>
-     <div class="issuer">${escapeHTML(a.issuer||"Authenticator")}</div>
-     <div class="name">${escapeHTML(a.name)}</div>
-    </div>
-    <div>
-     <button class="icon edit" title="编辑">✎</button>
-     <button class="icon delete" title="删除">✕</button>
-    </div>
-   </div>
-   <button class="code" type="button">------</button>
-   <div class="timer">
-    <span class="state">正在生成...</span>
-    <span class="seconds">30 秒</span>
-   </div>
-   <div class="track"><div class="bar"></div></div>
-  </article>
- `).join("");
+    const query = $("search")
+        .value
+        .trim()
+        .toLocaleLowerCase();
 
- document.querySelectorAll(".edit").forEach(btn=>{
-  btn.onclick=()=>{
-   const item=accounts.find(a=>a.id===btn.closest(".card").dataset.id);
-   openEditor(item);
-  };
- });
+    const filtered = accounts.filter(account => {
 
- document.querySelectorAll(".delete").forEach(btn=>{
-  btn.onclick=async()=>{
-   const id=btn.closest(".card").dataset.id;
-   const item=accounts.find(a=>a.id===id);
-   if(!item||!confirm(`确定删除 ${item.name} 吗？`))return;
+        const text = (
+            account.issuer + " " + account.name
+        ).toLocaleLowerCase();
 
-   await remove(id);
-   accounts=accounts.filter(a=>a.id!==id);
-   render();
-   notify("账户已删除");
-  };
- });
+        return text.includes(query);
 
- document.querySelectorAll(".code").forEach(btn=>{
-  btn.onclick=async()=>{
-   if(!btn.dataset.code)return;
-   try{
-    await navigator.clipboard.writeText(btn.dataset.code);
-    notify("验证码已复制");
-   }catch{
-    notify("复制失败，请检查浏览器权限");
-   }
-  };
- });
+    });
+
+    if (!filtered.length) {
+
+        $("cards").innerHTML = `
+
+            <div class="empty">
+
+                <strong>
+                    ${accounts.length
+                        ? "没有找到匹配账户"
+                        : "还没有账户"}
+                </strong>
+
+                ${accounts.length
+                    ? "试试其他搜索词。"
+                    : "点击「＋ 添加」创建你的第一个账户。"}
+
+            </div>
+
+        `;
+
+        return;
+
+    }
+
+    $("cards").innerHTML = filtered.map(account => `
+
+        <article
+            class="card"
+            data-id="${escapeHTML(account.id)}">
+
+            <div class="top">
+
+                <div>
+
+                    <div class="issuer">
+                        ${escapeHTML(account.issuer || "Authenticator")}
+                    </div>
+
+                    <div class="name">
+                        ${escapeHTML(account.name)}
+                    </div>
+
+                </div>
+
+                <div class="card-actions">
+
+                    <button
+                        class="icon edit"
+                        type="button"
+                        title="编辑账户"
+                        aria-label="编辑账户">
+                        ✎
+                    </button>
+
+                    <button
+                        class="icon delete"
+                        type="button"
+                        title="删除账户"
+                        aria-label="删除账户">
+                        ✕
+                    </button>
+
+                </div>
+
+            </div>
+
+            <button
+                class="code"
+                type="button"
+                aria-label="复制验证码">
+                ------ 
+            </button>
+
+            <div class="timer">
+
+                <span class="state">
+                    正在生成...
+                </span>
+
+                <span class="seconds">
+                    30 秒
+                </span>
+
+            </div>
+
+            <div class="track">
+
+                <div class="bar"></div>
+
+            </div>
+
+        </article>
+
+    `).join("");
+
+
+    // 编辑账户
+
+    document.querySelectorAll(".edit").forEach(button => {
+
+        button.onclick = () => {
+
+            const id = button.closest(".card").dataset.id;
+
+            const item = accounts.find(a => a.id === id);
+
+            if (item) openEditor(item);
+
+        };
+
+    });
+
+
+    // 删除账户
+
+    document.querySelectorAll(".delete").forEach(button => {
+
+        button.onclick = async () => {
+
+            const id = button.closest(".card").dataset.id;
+
+            const item = accounts.find(a => a.id === id);
+
+            if (!item) return;
+
+            if (!confirm(`确定删除 ${item.name} 吗？`)) {
+                return;
+            }
+
+            try {
+
+                await remove(id);
+
+                accounts = accounts.filter(a => a.id !== id);
+
+                cachedCodes.delete(id);
+
+                render();
+
+                notify("账户已删除");
+
+            } catch (error) {
+
+                notify("删除失败：" + error.message);
+
+            }
+
+        };
+
+    });
+
+
+    // 复制验证码
+
+    document.querySelectorAll(".code").forEach(button => {
+
+        button.onclick = async () => {
+
+            const code = button.dataset.code;
+
+            if (!code) return;
+
+            try {
+
+                if (navigator.clipboard &&
+                    window.isSecureContext) {
+
+                    await navigator.clipboard.writeText(code);
+
+                } else {
+
+                    const input = document.createElement("textarea");
+
+                    input.value = code;
+
+                    input.style.position = "fixed";
+                    input.style.opacity = "0";
+
+                    document.body.appendChild(input);
+
+                    input.select();
+
+                    const success = document.execCommand("copy");
+
+                    input.remove();
+
+                    if (!success) {
+                        throw new Error("复制失败");
+                    }
+
+                }
+
+                notify("验证码已复制");
+
+            } catch {
+
+                notify("复制失败，请手动复制");
+
+            }
+
+        };
+
+    });
+
+
+    // 重要：渲染完成后立即刷新验证码
+    // 修复搜索后验证码变成横线的问题
+
+    updateCodes(true);
+
 }
 
-// Update codes
-async function tick(){
- const now=Date.now()/1000;
- const counter=Math.floor(now/30);
- const remaining=30-Math.floor(now%30);
 
- document.querySelectorAll(".card").forEach(card=>{
-  card.querySelector(".seconds").textContent=remaining+" 秒";
-  card.querySelector(".bar").style.width=(remaining/30*100)+"%";
- });
+/* =====================================
+   UPDATE TOTP CODES
+===================================== */
 
- if(counter===lastCounter)return;
- lastCounter=counter;
+async function updateCodes(force = false) {
 
- const cards=[...document.querySelectorAll(".card")];
+    if (tickRunning) return;
 
- for(const item of accounts){
-  const card=cards.find(c=>c.dataset.id===item.id);
-  if(!card)continue;
+    tickRunning = true;
 
-  const button=card.querySelector(".code");
+    try {
 
-  try{
-   const code=await getTOTP(item.secret,counter);
-   button.textContent=code.slice(0,3)+" "+code.slice(3);
-   button.dataset.code=code;
-   card.querySelector(".state").textContent="点击验证码复制";
-  }catch{
-   button.textContent="错误";
-   button.dataset.code="";
-   card.querySelector(".state").textContent="密钥无效";
-  }
- }
+        const now = Date.now() / 1000;
+
+        const counter = Math.floor(now / 30);
+
+        const remaining = 30 - Math.floor(now % 30);
+
+        const cards = [
+            ...document.querySelectorAll(".card")
+        ];
+
+
+        // 更新时间进度条
+
+        cards.forEach(card => {
+
+            const seconds = card.querySelector(".seconds");
+
+            const bar = card.querySelector(".bar");
+
+            if (seconds) {
+                seconds.textContent = remaining + " 秒";
+            }
+
+            if (bar) {
+                bar.style.width =
+                    (remaining / 30 * 100) + "%";
+            }
+
+        });
+
+
+        if (!force && counter === lastCounter) {
+
+            // 搜索、重新渲染之后也恢复缓存验证码
+            cards.forEach(card => {
+
+                const id = card.dataset.id;
+
+                const cached = cachedCodes.get(id);
+
+                if (!cached || cached.counter !== counter) return;
+
+                const button = card.querySelector(".code");
+
+                const state = card.querySelector(".state");
+
+                if (!button || !state) return;
+
+                button.textContent =
+                    cached.code.slice(0, 3) +
+                    " " +
+                    cached.code.slice(3);
+
+                button.dataset.code = cached.code;
+
+                state.textContent = "点击验证码复制";
+
+            });
+
+            return;
+
+        }
+
+
+        lastCounter = counter;
+
+
+        for (const item of accounts) {
+
+            const card = cards.find(
+                element => element.dataset.id === item.id
+            );
+
+            if (!card) continue;
+
+            const button = card.querySelector(".code");
+
+            const state = card.querySelector(".state");
+
+            if (!button || !state) continue;
+
+            try {
+
+                const code = await getTOTP(
+                    item.secret,
+                    counter
+                );
+
+                // 避免异步计算期间跨越时间窗口
+                if (Math.floor(Date.now() / 30000) !== counter) {
+                    lastCounter = -1;
+                    continue;
+                }
+
+                cachedCodes.set(item.id, {
+                    counter,
+                    code
+                });
+
+                button.textContent =
+                    code.slice(0, 3) +
+                    " " +
+                    code.slice(3);
+
+                button.dataset.code = code;
+
+                state.textContent = "点击验证码复制";
+
+            } catch (error) {
+
+                button.textContent = "错误";
+
+                button.dataset.code = "";
+
+                state.textContent = "密钥无效";
+
+                console.error("TOTP generation error:", error);
+
+            }
+
+        }
+
+    } finally {
+
+        tickRunning = false;
+
+    }
+
 }
 
-// Editor
-function openEditor(item=null){
- $("accountForm").reset();
- $("accountId").value=item?.id||"";
- $("issuer").value=item?.issuer||"";
- $("name").value=item?.name||"";
- $("secret").value=item?.secret||"";
- $("dialogTitle").textContent=item?"编辑账户":"添加账户";
- $("editor").showModal();
+
+/* =====================================
+   EDITOR
+===================================== */
+
+function openEditor(item = null) {
+
+    $("accountForm").reset();
+
+    $("accountId").value = item?.id || "";
+
+    $("issuer").value = item?.issuer || "";
+
+    $("name").value = item?.name || "";
+
+    $("secret").value = item?.secret || "";
+
+    $("dialogTitle").textContent =
+        item ? "编辑账户" : "添加账户";
+
+    $("editor").showModal();
+
 }
 
-$("addBtn").onclick=()=>openEditor();
-$("cancelBtn").onclick=()=>$("editor").close();
 
-$("accountForm").onsubmit=async e=>{
- e.preventDefault();
+$("addBtn").onclick = () => {
 
- try{
-  const secret=$("secret").value.toUpperCase().replace(/\s/g,"");
-  base32Decode(secret);
+    openEditor();
 
-  const id=$("accountId").value||crypto.randomUUID();
-
-  const item={
-   id,
-   issuer:$("issuer").value.trim(),
-   name:$("name").value.trim(),
-   secret
-  };
-
-  if(!item.name)throw new Error("请填写账户名称");
-
-  await save(item);
-  accounts=await getAll();
-
-  $("editor").close();
-  render();
-  lastCounter=-1;
-  await tick();
-
-  notify("账户保存成功");
- }catch(error){
-  alert(error.message||"保存失败");
- }
 };
 
-$("search").oninput=render;
 
-// Export backup
-$("exportBtn").onclick=()=>{
- if(!accounts.length)return notify("没有可备份的账户");
+$("cancelBtn").onclick = () => {
 
- const data={
-  format:"apei-totp-backup",
-  version:1,
-  accounts
- };
+    $("editor").close();
 
- const blob=new Blob(
-  [JSON.stringify(data,null,2)],
-  {type:"application/json"}
- );
-
- const url=URL.createObjectURL(blob);
- const a=document.createElement("a");
-
- a.href=url;
- a.download="apei-authenticator-backup.json";
- a.click();
-
- setTimeout(()=>URL.revokeObjectURL(url),1000);
- notify("备份已导出，请妥善保管");
 };
 
-// Import backup
-$("importBtn").onclick=()=>$("fileInput").click();
 
-$("fileInput").onchange=async e=>{
- const file=e.target.files[0];
- e.target.value="";
- if(!file)return;
+$("accountForm").onsubmit = async event => {
 
- try{
-  const data=JSON.parse(await file.text());
+    event.preventDefault();
 
-  if(!Array.isArray(data.accounts))
-   throw new Error("备份文件格式错误");
+    try {
 
-  const valid=[];
+        const secret = $("secret")
+            .value
+            .toUpperCase()
+            .replace(/[\s=-]/g, "");
 
-  for(const a of data.accounts){
-   if(!a||typeof a.name!=="string"||
-      typeof a.secret!=="string")continue;
+        base32Decode(secret);
 
-   base32Decode(a.secret);
+        const name = $("name").value.trim();
 
-   valid.push({
-    id:crypto.randomUUID(),
-    issuer:typeof a.issuer==="string"?a.issuer:"",
-    name:a.name,
-    secret:a.secret.toUpperCase().replace(/\s/g,"")
-   });
-  }
+        if (!name) {
 
-  if(!valid.length)throw new Error("没有有效账户");
+            throw new Error("请填写账户名称");
 
-  if(!confirm(`发现 ${valid.length} 个账户，确定导入？`))return;
+        }
 
-  for(const item of valid)await save(item);
+        const id =
+            $("accountId").value ||
+            crypto.randomUUID();
 
-  accounts=await getAll();
-  render();
-  lastCounter=-1;
-  await tick();
+        const item = {
 
-  notify(`成功导入 ${valid.length} 个账户`);
+            id,
 
- }catch(error){
-  alert(error.message||"导入失败");
- }
+            issuer: $("issuer").value.trim(),
+
+            name,
+
+            secret
+
+        };
+
+        await save(item);
+
+        accounts = await getAll();
+
+        $("editor").close();
+
+        lastCounter = -1;
+
+        render();
+
+        await updateCodes(true);
+
+        notify("账户保存成功");
+
+    } catch (error) {
+
+        alert(error.message || "保存失败");
+
+    }
+
 };
 
-// Start
-(async()=>{
- try{
-  if(!window.indexedDB||!crypto.subtle)
-   throw new Error("请使用支持 Web Crypto 的现代浏览器，并通过 HTTPS 或 localhost 打开。");
 
-  db=await openDB();
-  accounts=await getAll();
+/* =====================================
+   SEARCH
+===================================== */
 
-  render();
-  await tick();
+$("search").addEventListener("input", () => {
 
-  setInterval(tick,1000);
+    render();
 
- }catch(error){
-  $("cards").innerHTML=`
-   <div class="empty">
-    <strong>初始化失败</strong>
-    ${escapeHTML(error.message)}
-   </div>`;
- }
-})();
+});
+
+
+/* =====================================
+   EXPORT BACKUP
+===================================== */
+
+$("exportBtn").onclick = () => {
+
+    if (!accounts.length) {
+
+        notify("没有可备份的账户");
+
+        return;
+
+    }
+
+    const data = {
+
+        format: "apei-totp-backup",
+
+        version: 1,
+
+        accounts
+
+    };
+
+    const blob = new Blob(
+
+        [JSON.stringify(data, null, 2)],
+
+        {
+            type: "application/json"
+        }
+
+    );
+
+    const url = URL.createObjectURL(blob);
+
+    const link = document.createElement("a");
+
+    link.href = url;
+
+    link.download = "apei-authenticator-backup.json";
+
+    document.body.appendChild(link);
+
+    link.click();
+
+    link.remove();
+
+    setTimeout(() => {
+
+        URL.revokeObjectURL(url);
+
+    }, 3000);
+
+    notify("备份已导出，请妥善保管");
+
+};
+
+
+/* =====================================
+   IMPORT BACKUP
+===================================== */
+
+$("importBtn").onclick = () => {
+
+    $("fileInput").click();
+
+};
+
+
+$("fileInput").onchange = async event => {
+
+    const file = event.target.files[0];
+
+    event.target.value = "";
+
+    if (!file) return;
+
+    try {
+
+        if (file.size > 5 * 1024 * 1024) {
+
+            throw new Error("备份文件不能超过 5 MB");
+
+        }
+
+        const data = JSON.parse(await file.text());
+
+        if (!Array.isArray(data.accounts)) {
+
+            throw new Error("备份文件格式错误");
+
+        }
+
+        const valid = [];
+
+        for (const account of data.accounts) {
+
+            if (
+                !account ||
+                typeof account.name !== "string" ||
+                typeof account.secret !== "string"
+            ) {
+
+                continue;
+
+            }
+
+            const name = account.name.trim();
+
+            const secret = account.secret
+                .toUpperCase()
+                .replace(/[\s=-]/g, "");
+
+            if (!name) continue;
+
+            if (name.length > 100) continue;
+
+            if (secret.length > 256) continue;
+
+            base32Decode(secret);
+
+            valid.push({
+
+                id: crypto.randomUUID(),
+
+                issuer:
+                    typeof account.issuer === "string"
+                        ? account.issuer.slice(0, 80)
+                        : "",
+
+                name,
+
+                secret
+
+            });
+
+        }
+
+        if (!valid.length) {
+
+            throw new Error("没有有效账户");
+
+        }
+
+        if (!confirm(
+            `发现 ${valid.length} 个账户，确定导入？`
+        )) {
+
+            return;
+
+        }
+
+        for (const item of valid) {
+
+            await save(item);
+
+        }
+
+        accounts = await getAll();
+
+        cachedCodes.clear();
+
+        lastCounter = -1;
+
+        render();
+
+        await updateCodes(true);
+
+        notify(`成功导入 ${valid.length} 个账户`);
+
+    } catch (error) {
+
+        alert(error.message || "导入失败");
+
+    }
+
+};
+
+
+/* =====================================
+   PWA INSTALLATION
+===================================== */
+
+let deferredPrompt = null;
+
+const installBtn = $("installBtn");
+
+
+function isStandalone() {
+
+    return (
+
+        window.matchMedia(
+            "(display-mode: standalone)"
+        ).matches ||
+
+        window.navigator.standalone === true
+
+    );
+
+}
+
+
+function getDevice() {
+
+    const ua = navigator.userAgent;
+
+    if (/iPhone|iPad|iPod/i.test(ua)) {
+
+        return "ios";
+
+    }
+
+    if (/Android/i.test(ua)) {
+
+        return "android";
+
+    }
+
+    return "desktop";
+
+}
+
+
+// 已安装则隐藏按钮
+
+if (isStandalone()) {
+
+    installBtn.hidden = true;
+
+}
+
+
+// 监听 Chromium 原生安装事件
+
+window.addEventListener(
+    "beforeinstallprompt",
+    event => {
+
+        event.preventDefault();
+
+        deferredPrompt = event;
+
+        if (!isStandalone()) {
+
+            installBtn.hidden = false;
+
+        }
+
+    }
+);
+
+
+// 安装按钮
+
+installBtn.addEventListener("click", async () => {
+
+    if (isStandalone()) {
+
+        notify("应用已经安装！");
+
+        return;
+
+    }
+
+
+    // Chrome / Edge
+
+    if (deferredPrompt) {
+
+        try {
+
+            deferredPrompt.prompt();
+
+            const result =
+                await deferredPrompt.userChoice;
+
+            console.log(
+                "PWA installation:",
+                result.outcome
+            );
+
+            deferredPrompt = null;
+
+            if (result.outcome === "accepted") {
+
+                installBtn.hidden = true;
+
+            }
+
+        } catch (error) {
+
+            console.error(error);
+
+            notify("安装失败，请使用浏览器菜单安装");
+
+        }
+
+        return;
+
+    }
+
+
+    // iOS Safari
+
+    if (getDevice() === "ios") {
+
+        alert(
+            "安装 APei Authenticator：\n\n" +
+
+            "1. 使用 Safari 打开本网站\n" +
+
+            "2. 点击分享按钮\n" +
+
+            "3. 选择「添加到主屏幕」\n\n" +
+
+            "4. 点击「添加」即可"
+        );
+
+        return;
+
+    }
+
+
+    // Android
+
+    if (getDevice() === "android") {
+
+        alert(
+            "安装 APei Authenticator：\n\n" +
+
+            "1. 点击浏览器右上角菜单\n" +
+
+            "2. 选择「安装应用」或「添加到主屏幕」\n\n" +
+
+            "如果没有该选项，请检查网站是否满足 PWA 安装条件。"
+        );
+
+        return;
+
+    }
+
+
+    // Desktop
+
+    alert(
+        "安装 APei Authenticator：\n\n" +
+
+        "请使用 Chrome 或 Edge。\n\n" +
+
+        "打开浏览器菜单，选择「安装 APei Authenticator」。\n\n" +
+
+        "如果没有安装选项，请检查浏览器是否支持。"
+    );
+
+});
+
+
+// 安装成功
+
+window.addEventListener("appinstalled", () => {
+
+    installBtn.hidden = true;
+
+    deferredPrompt = null;
+
+    notify("APei Authenticator 安装成功！");
+
+});
+
+
+// 监听安装状态变化
+
+window.matchMedia(
+    "(display-mode: standalone)"
+).addEventListener?.("change", event => {
+
+    installBtn.hidden = event.matches;
+
+});
+
+
+/* =====================================
+   SERVICE WORKER
+===================================== */
+
+if ("serviceWorker" in navigator) {
+
+    window.addEventListener("load", async () => {
+
+        if (
+            location.protocol !== "https:" &&
+            location.hostname !== "localhost" &&
+            location.hostname !== "127.0.0.1"
+        ) {
+
+            console.warn(
+                "PWA 需要 HTTPS 或 localhost 环境"
+            );
+
+            return;
+
+        }
+
+        try {
+
+            const registration =
+                await navigator.serviceWorker.register(
+                    "./sw.js",
+                    {
+                        scope: "./"
+                    }
+                );
+
+            console.log(
+                "Service Worker registered:",
+                registration.scope
+            );
+
+        } catch (error) {
+
+            console.error(
+                "Service Worker registration failed:",
+                error
+            );
+
+        }
+
+    });
+
+}
+
+
+/* =====================================
+   START APPLICATION
+===================================== */
+
+async function startApp() {
+
+    try {
+
+        if (!window.indexedDB) {
+
+            throw new Error(
+                "当前浏览器不支持 IndexedDB"
+            );
+
+        }
+
+        if (!window.crypto?.subtle) {
+
+            throw new Error(
+                "当前环境不支持 Web Crypto，请使用 HTTPS 或 localhost"
+            );
+
+        }
+
+        if (!crypto.randomUUID) {
+
+            throw new Error(
+                "浏览器版本过旧，请更新浏览器"
+            );
+
+        }
+
+        db = await openDB();
+
+        accounts = await getAll();
+
+        // 清理不完整数据
+
+        accounts = accounts.filter(account => {
+
+            return (
+
+                account &&
+
+                typeof account.id === "string" &&
+
+                typeof account.name === "string" &&
+
+                typeof account.secret === "string"
+
+            );
+
+        });
+
+        render();
+
+        lastCounter = -1;
+
+        await updateCodes(true);
+
+        // 每秒更新倒计时
+
+        setInterval(() => {
+
+            updateCodes();
+
+        }, 1000);
+
+        console.log(
+            "APei Authenticator initialized."
+        );
+
+    } catch (error) {
+
+        console.error(error);
+
+        $("cards").innerHTML = `
+
+            <div class="empty">
+
+                <strong>初始化失败</strong>
+
+                ${escapeHTML(error.message)}
+
+            </div>
+
+        `;
+
+    }
+
+}
+
+
+startApp();
+
 </script>
+
 </body>
 </html>

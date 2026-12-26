@@ -1,0 +1,27 @@
+{
+  "id": "./",
+  "name": "APei Authenticator",
+  "short_name": "APei Auth",
+  "description": "APei Authenticator - Local TOTP Authentication",
+  "lang": "zh-CN",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#eaf2ff",
+  "theme_color": "#eaf2ff",
+  "icons": [
+    {
+      "src": "./icons/icon-192.svg",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-512.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
