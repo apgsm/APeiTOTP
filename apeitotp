@@ -1,0 +1,546 @@
+
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#eaf2ff">
+<title>APei Authenticator</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;padding:30px 16px;min-height:100vh;
+ font-family:"Segoe UI",system-ui,sans-serif;color:#27334c;
+ background:
+ radial-gradient(circle at 10% 10%,#b5d3ff,transparent 38%),
+ radial-gradient(circle at 90% 90%,#dfc5ff,transparent 38%),
+ linear-gradient(135deg,#eaf2ff,#f8f1ff);
+ background-attachment:fixed;
+}
+button,input{font:inherit}
+button{cursor:pointer}
+.app{max-width:900px;margin:auto}
+header{display:flex;justify-content:space-between;align-items:center;gap:15px;margin-bottom:25px}
+.brand{display:flex;align-items:center;gap:12px}
+.logo{
+ width:48px;height:48px;display:grid;place-items:center;
+ border-radius:16px;background:#ffffffa0;
+ border:1px solid white;font-size:24px;
+}
+h1{font-size:25px;margin:0}
+.subtitle{font-size:12px;color:#8290a8;margin-top:4px}
+.actions{display:flex;gap:7px;flex-wrap:wrap}
+.btn{
+ border:1px solid #ffffffc9;background:#ffffffa0;
+ color:#405170;padding:10px 14px;border-radius:13px;
+ backdrop-filter:blur(20px);transition:.2s;
+}
+.btn:hover{transform:translateY(-2px);background:white}
+.primary{background:#557ee8;color:white;border-color:#557ee8}
+.toolbar{display:flex;gap:10px;margin-bottom:18px}
+.search{
+ width:100%;padding:14px 16px;border-radius:14px;
+ border:1px solid white;background:#ffffff90;outline:none;
+}
+.grid{
+ display:grid;
+ grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));
+ gap:16px;
+}
+.card,.empty{
+ border:1px solid #ffffffd9;
+ background:#ffffff91;
+ backdrop-filter:blur(30px);
+ -webkit-backdrop-filter:blur(30px);
+ border-radius:23px;
+ box-shadow:0 15px 45px #526a9b18;
+}
+.card{padding:20px}
+.top{display:flex;justify-content:space-between;gap:10px}
+.issuer{font-size:12px;color:#8591a6}
+.name{font-size:17px;font-weight:650;margin-top:5px;overflow-wrap:anywhere}
+.icon{
+ border:0;background:#ffffff90;padding:8px 10px;
+ border-radius:10px;color:#64718a;
+}
+.icon:hover{background:white}
+.code{
+ display:block;width:100%;padding:23px 0 12px;
+ border:0;background:none;color:#38549b;
+ font-size:39px;font-weight:750;letter-spacing:8px;
+ font-variant-numeric:tabular-nums;
+}
+.code:hover{color:#6389e8}
+.timer{display:flex;justify-content:space-between;font-size:12px;color:#8290a8}
+.track{height:6px;background:#7788a526;border-radius:20px;margin-top:10px;overflow:hidden}
+.bar{height:100%;background:linear-gradient(90deg,#7299f4,#b18df0);transition:width .3s}
+.empty{grid-column:1/-1;text-align:center;padding:50px 20px;color:#8290a8}
+.empty strong{display:block;color:#405170;font-size:18px;margin-bottom:8px}
+footer{text-align:center;color:#929db0;font-size:11px;margin:28px}
+dialog{
+ width:min(440px,calc(100% - 25px));border:1px solid white;
+ border-radius:23px;background:#f4f7ffef;color:#27334c;
+ box-shadow:0 25px 90px #26345250;padding:0;
+}
+dialog::backdrop{background:#26345255;backdrop-filter:blur(5px)}
+.form{padding:24px}
+.form h2{margin:0 0 20px}
+.field{margin:14px 0}
+.field label{display:block;font-size:12px;color:#71809b;margin-bottom:7px}
+.field input{
+ width:100%;padding:13px;border-radius:12px;
+ border:1px solid #dce3f1;background:white;outline:none;
+}
+.hint{font-size:11px;color:#8b95a8;line-height:1.6;margin-top:7px}
+.formbuttons{display:flex;justify-content:flex-end;gap:8px;margin-top:22px}
+#toast{
+ position:fixed;bottom:25px;left:50%;
+ transform:translate(-50%,20px);opacity:0;
+ background:#293b5b;color:white;padding:12px 18px;
+ border-radius:13px;font-size:13px;transition:.2s;
+ pointer-events:none;
+}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+@media(max-width:520px){
+ body{padding:20px 12px}
+ h1{font-size:20px}
+ .logo{width:42px;height:42px}
+ .actions .btn{font-size:12px;padding:9px}
+ .card{padding:17px}
+}
+</style>
+</head>
+
+<body>
+<main class="app">
+
+<header>
+ <div class="brand">
+  <div class="logo">🔐</div>
+  <div>
+   <h1>APei Authenticator</h1>
+   <div class="subtitle">Local TOTP Authentication</div>
+  </div>
+ </div>
+<div class="actions">
+ <button class="btn" id="importBtn">导入</button>
+ <button class="btn" id="exportBtn">备份</button>
+ <button class="btn primary" id="addBtn">＋ 添加</button>
+ <a class="btn"
+    href="https://apgsm.qzz.io"
+    target="_blank"
+    rel="noopener noreferrer"
+    style="text-decoration:none">
+    🌐 访问阿裴官网 ↗
+ </a>
+</div>
+</header>
+
+<div class="toolbar">
+ <input class="search" id="search" placeholder="搜索账户或发行方..." autocomplete="off">
+</div>
+
+<section class="grid" id="cards">
+ <div class="empty">正在加载...</div>
+</section>
+
+<footer>APei Authenticator · TOTP / HMAC-SHA1 · IndexedDB</footer>
+</main>
+
+<dialog id="editor">
+<form class="form" id="accountForm">
+ <h2 id="dialogTitle">添加账户</h2>
+ <input type="hidden" id="accountId">
+
+ <div class="field">
+  <label>发行方</label>
+  <input id="issuer" maxlength="80" placeholder="例如 GitHub">
+ </div>
+
+ <div class="field">
+  <label>账户名称</label>
+  <input id="name" maxlength="100" required placeholder="例如 Personal Account">
+ </div>
+
+ <div class="field">
+  <label>Base32 密钥</label>
+  <input id="secret" required autocomplete="off"
+   autocapitalize="characters" spellcheck="false"
+   placeholder="输入 Base32 密钥">
+  <div class="hint">
+   密钥保存在浏览器 IndexedDB 中，未加密。请勿在公共设备保存。
+  </div>
+ </div>
+
+ <div class="formbuttons">
+  <button type="button" class="btn" id="cancelBtn">取消</button>
+  <button class="btn primary" type="submit">保存</button>
+ </div>
+</form>
+</dialog>
+
+<input type="file" id="fileInput" accept=".json,application/json" hidden>
+<div id="toast"></div>
+
+<script>
+"use strict";
+
+const DB_NAME="apei-authenticator";
+const STORE="accounts";
+let db;
+let accounts=[];
+let lastCounter=-1;
+let toastTimer;
+
+const $=id=>document.getElementById(id);
+
+function notify(message){
+ $("toast").textContent=message;
+ $("toast").classList.add("show");
+ clearTimeout(toastTimer);
+ toastTimer=setTimeout(()=>$("toast").classList.remove("show"),2200);
+}
+
+// IndexedDB
+function openDB(){
+ return new Promise((resolve,reject)=>{
+  const request=indexedDB.open(DB_NAME,1);
+
+  request.onupgradeneeded=()=>{
+   if(!request.result.objectStoreNames.contains(STORE)){
+    request.result.createObjectStore(STORE,{keyPath:"id"});
+   }
+  };
+
+  request.onsuccess=()=>resolve(request.result);
+  request.onerror=()=>reject(request.error);
+ });
+}
+
+function dbRequest(mode,operation){
+ return new Promise((resolve,reject)=>{
+  const tx=db.transaction(STORE,mode);
+  const request=operation(tx.objectStore(STORE));
+
+  request.onsuccess=()=>resolve(request.result);
+  request.onerror=()=>reject(request.error);
+  tx.onabort=()=>reject(tx.error);
+ });
+}
+
+const getAll=()=>dbRequest("readonly",s=>s.getAll());
+const save=item=>dbRequest("readwrite",s=>s.put(item));
+const remove=id=>dbRequest("readwrite",s=>s.delete(id));
+
+// Base32
+function base32Decode(input){
+ const alphabet="ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+ const clean=input.toUpperCase().replace(/[\s=]/g,"");
+
+ if(!clean||/[^A-Z2-7]/.test(clean))
+  throw new Error("Base32 密钥格式错误");
+
+ let bits="";
+ for(const c of clean){
+  bits+=alphabet.indexOf(c).toString(2).padStart(5,"0");
+ }
+
+ const bytes=[];
+ for(let i=0;i+8<=bits.length;i+=8){
+  bytes.push(parseInt(bits.slice(i,i+8),2));
+ }
+
+ if(!bytes.length)throw new Error("密钥长度无效");
+ return new Uint8Array(bytes);
+}
+
+// TOTP RFC 6238
+async function getTOTP(secret,counter){
+ const key=await crypto.subtle.importKey(
+  "raw",base32Decode(secret),
+  {name:"HMAC",hash:"SHA-1"},
+  false,["sign"]
+ );
+
+ const buffer=new ArrayBuffer(8);
+ const view=new DataView(buffer);
+
+ view.setUint32(0,Math.floor(counter/0x100000000));
+ view.setUint32(4,counter>>>0);
+
+ const digest=new Uint8Array(
+  await crypto.subtle.sign("HMAC",key,buffer)
+ );
+
+ const offset=digest[digest.length-1]&15;
+
+ const binary=
+  ((digest[offset]&127)<<24)|
+  ((digest[offset+1]&255)<<16)|
+  ((digest[offset+2]&255)<<8)|
+  (digest[offset+3]&255);
+
+ return String(binary%1000000).padStart(6,"0");
+}
+
+function escapeHTML(value){
+ return String(value).replace(/[&<>"']/g,c=>({
+  "&":"&amp;","<":"&lt;",">":"&gt;",
+  '"':"&quot;","'":"&#39;"
+ })[c]);
+}
+
+// Render
+function render(){
+ const query=$("search").value.trim().toLowerCase();
+
+ const filtered=accounts.filter(a=>
+  (a.issuer+" "+a.name).toLowerCase().includes(query)
+ );
+
+ if(!filtered.length){
+  $("cards").innerHTML=`
+   <div class="empty">
+    <strong>${accounts.length?"没有找到匹配账户":"还没有账户"}</strong>
+    ${accounts.length?"试试其他搜索词。":"点击「＋ 添加」创建你的第一个账户。"}
+   </div>`;
+  return;
+ }
+
+ $("cards").innerHTML=filtered.map(a=>`
+  <article class="card" data-id="${escapeHTML(a.id)}">
+   <div class="top">
+    <div>
+     <div class="issuer">${escapeHTML(a.issuer||"Authenticator")}</div>
+     <div class="name">${escapeHTML(a.name)}</div>
+    </div>
+    <div>
+     <button class="icon edit" title="编辑">✎</button>
+     <button class="icon delete" title="删除">✕</button>
+    </div>
+   </div>
+   <button class="code" type="button">------</button>
+   <div class="timer">
+    <span class="state">正在生成...</span>
+    <span class="seconds">30 秒</span>
+   </div>
+   <div class="track"><div class="bar"></div></div>
+  </article>
+ `).join("");
+
+ document.querySelectorAll(".edit").forEach(btn=>{
+  btn.onclick=()=>{
+   const item=accounts.find(a=>a.id===btn.closest(".card").dataset.id);
+   openEditor(item);
+  };
+ });
+
+ document.querySelectorAll(".delete").forEach(btn=>{
+  btn.onclick=async()=>{
+   const id=btn.closest(".card").dataset.id;
+   const item=accounts.find(a=>a.id===id);
+   if(!item||!confirm(`确定删除 ${item.name} 吗？`))return;
+
+   await remove(id);
+   accounts=accounts.filter(a=>a.id!==id);
+   render();
+   notify("账户已删除");
+  };
+ });
+
+ document.querySelectorAll(".code").forEach(btn=>{
+  btn.onclick=async()=>{
+   if(!btn.dataset.code)return;
+   try{
+    await navigator.clipboard.writeText(btn.dataset.code);
+    notify("验证码已复制");
+   }catch{
+    notify("复制失败，请检查浏览器权限");
+   }
+  };
+ });
+}
+
+// Update codes
+async function tick(){
+ const now=Date.now()/1000;
+ const counter=Math.floor(now/30);
+ const remaining=30-Math.floor(now%30);
+
+ document.querySelectorAll(".card").forEach(card=>{
+  card.querySelector(".seconds").textContent=remaining+" 秒";
+  card.querySelector(".bar").style.width=(remaining/30*100)+"%";
+ });
+
+ if(counter===lastCounter)return;
+ lastCounter=counter;
+
+ const cards=[...document.querySelectorAll(".card")];
+
+ for(const item of accounts){
+  const card=cards.find(c=>c.dataset.id===item.id);
+  if(!card)continue;
+
+  const button=card.querySelector(".code");
+
+  try{
+   const code=await getTOTP(item.secret,counter);
+   button.textContent=code.slice(0,3)+" "+code.slice(3);
+   button.dataset.code=code;
+   card.querySelector(".state").textContent="点击验证码复制";
+  }catch{
+   button.textContent="错误";
+   button.dataset.code="";
+   card.querySelector(".state").textContent="密钥无效";
+  }
+ }
+}
+
+// Editor
+function openEditor(item=null){
+ $("accountForm").reset();
+ $("accountId").value=item?.id||"";
+ $("issuer").value=item?.issuer||"";
+ $("name").value=item?.name||"";
+ $("secret").value=item?.secret||"";
+ $("dialogTitle").textContent=item?"编辑账户":"添加账户";
+ $("editor").showModal();
+}
+
+$("addBtn").onclick=()=>openEditor();
+$("cancelBtn").onclick=()=>$("editor").close();
+
+$("accountForm").onsubmit=async e=>{
+ e.preventDefault();
+
+ try{
+  const secret=$("secret").value.toUpperCase().replace(/\s/g,"");
+  base32Decode(secret);
+
+  const id=$("accountId").value||crypto.randomUUID();
+
+  const item={
+   id,
+   issuer:$("issuer").value.trim(),
+   name:$("name").value.trim(),
+   secret
+  };
+
+  if(!item.name)throw new Error("请填写账户名称");
+
+  await save(item);
+  accounts=await getAll();
+
+  $("editor").close();
+  render();
+  lastCounter=-1;
+  await tick();
+
+  notify("账户保存成功");
+ }catch(error){
+  alert(error.message||"保存失败");
+ }
+};
+
+$("search").oninput=render;
+
+// Export backup
+$("exportBtn").onclick=()=>{
+ if(!accounts.length)return notify("没有可备份的账户");
+
+ const data={
+  format:"apei-totp-backup",
+  version:1,
+  accounts
+ };
+
+ const blob=new Blob(
+  [JSON.stringify(data,null,2)],
+  {type:"application/json"}
+ );
+
+ const url=URL.createObjectURL(blob);
+ const a=document.createElement("a");
+
+ a.href=url;
+ a.download="apei-authenticator-backup.json";
+ a.click();
+
+ setTimeout(()=>URL.revokeObjectURL(url),1000);
+ notify("备份已导出，请妥善保管");
+};
+
+// Import backup
+$("importBtn").onclick=()=>$("fileInput").click();
+
+$("fileInput").onchange=async e=>{
+ const file=e.target.files[0];
+ e.target.value="";
+ if(!file)return;
+
+ try{
+  const data=JSON.parse(await file.text());
+
+  if(!Array.isArray(data.accounts))
+   throw new Error("备份文件格式错误");
+
+  const valid=[];
+
+  for(const a of data.accounts){
+   if(!a||typeof a.name!=="string"||
+      typeof a.secret!=="string")continue;
+
+   base32Decode(a.secret);
+
+   valid.push({
+    id:crypto.randomUUID(),
+    issuer:typeof a.issuer==="string"?a.issuer:"",
+    name:a.name,
+    secret:a.secret.toUpperCase().replace(/\s/g,"")
+   });
+  }
+
+  if(!valid.length)throw new Error("没有有效账户");
+
+  if(!confirm(`发现 ${valid.length} 个账户，确定导入？`))return;
+
+  for(const item of valid)await save(item);
+
+  accounts=await getAll();
+  render();
+  lastCounter=-1;
+  await tick();
+
+  notify(`成功导入 ${valid.length} 个账户`);
+
+ }catch(error){
+  alert(error.message||"导入失败");
+ }
+};
+
+// Start
+(async()=>{
+ try{
+  if(!window.indexedDB||!crypto.subtle)
+   throw new Error("请使用支持 Web Crypto 的现代浏览器，并通过 HTTPS 或 localhost 打开。");
+
+  db=await openDB();
+  accounts=await getAll();
+
+  render();
+  await tick();
+
+  setInterval(tick,1000);
+
+ }catch(error){
+  $("cards").innerHTML=`
+   <div class="empty">
+    <strong>初始化失败</strong>
+    ${escapeHTML(error.message)}
+   </div>`;
+ }
+})();
+</script>
+</body>
+</html>
